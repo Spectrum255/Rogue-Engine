@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "difficulty": "hard",
+  "dimension_rules": {
+    "minecraft:keep_inventory": "false",
+    "minecraft:pvp": "false",
+    "minecraft:mob_griefing": "false"
+  },
+  "environment": {
+    "minecraft:gameplay/can_start_raid": false
+  },
+  "entity_attributes": [
+    {
+      "target": { "kind": "entity_type", "id": "minecraft:zombie" },
+      "apply_to_player": false,
+      "attributes": [
+        {
+          "id": "rogueengine:brutal.zombie_health",
+          "attribute": "minecraft:max_health",
+          "amount": -6.0,
+          "operation": "add_value"
+        }
+      ]
+    }
+  ]
+}

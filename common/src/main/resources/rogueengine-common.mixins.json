@@ -1,0 +1,26 @@
+{
+	"required": true,
+	"package": "spectrum255.rogueengine.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"MinecraftServerAccessor",
+		"MinecraftServerDimensionLifecycleMixin",
+		"MinecraftServerDifficultyMixin",
+		"PlayerListSaveInvoker",
+		"EndPortalRoutingMixin",
+		"NetherPortalRoutingMixin",
+		"ServerLevelSeedMixin",
+		"ServerLevelRuleMixin",
+		"ServerChunkCacheAccessor",
+		"PersistentEntitySectionManagerRuleMixin",
+		"ServerPlayerRespawnMixin",
+		"ServerPlayerTeleportMixin",
+		"LivingEntityDeathLootMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

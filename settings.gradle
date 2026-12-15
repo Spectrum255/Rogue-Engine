@@ -1,0 +1,21 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+// Should match your modid
+rootProject.name = 'rogueengine'
+
+include 'fabric'
+
+// Plan B adds the NeoForge module behind a flag so the everyday Fabric build never
+// has to reach maven.neoforged.net.
+if (providers.gradleProperty('buildNeoforge').isPresent()) {
+	include 'neoforge'
+}

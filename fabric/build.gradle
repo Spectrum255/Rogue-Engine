@@ -1,0 +1,146 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+base {
+	// Keep the base name the README, the smoke scripts and the installed instance already expect:
+	// a subproject would otherwise produce fabric-1.0.0.jar.
+	archivesName = 'rogueengine'
+}
+
+// Minecraft 26.3 ships unobfuscated, so Loom never creates a remapJar here and the plain jar task is
+// the final artifact. The classifier is what separates the two loader modules' outputs.
+tasks.named('jar') {
+	archiveClassifier = 'fabric'
+}
+
+// sourcesJar only exists after the java { withSourcesJar() } block further down, so it has to be
+// configured lazily; jar itself is already present here.
+afterEvaluate {
+	tasks.named('sourcesJar') {
+		archiveClassifier = 'fabric-sources'
+	}
+}
+
+repositories {
+	maven {
+		name = 'Terraformers'
+		url = uri('https://maven.terraformersmc.com/releases')
+	}
+}
+
+loom {
+	splitEnvironmentSourceSets()
+	mods {
+		"rogueengine" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+sourceSets {
+	main {
+		java.srcDir('../common/src/main/java')
+		resources.srcDir('../common/src/main/resources')
+	}
+	client {
+		java.srcDir('../common/src/client/java')
+		resources.srcDir('../common/src/client/resources')
+	}
+	test {
+		java.srcDir('../common/src/test/java')
+		resources.srcDir('../common/src/test/resources')
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation "org.apache.commons:commons-compress:1.28.0"
+	include "org.apache.commons:commons-compress:1.28.0"
+	clientCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	clientRuntimeOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+
+	testImplementation platform('org.junit:junit-bom:5.12.2')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+	useJUnitPlatform()
+	// Pass the fixture root explicitly instead of pinning workingDir: the module default keeps every
+	// other relative path resolving inside fabric/, and an IDE run behaves like CI.
+	systemProperty 'rogue.fixture.root', rootDir.absolutePath
+}
+
+def serverRunDirectory = project.findProperty('rogueRunDir') ?: layout.buildDirectory.dir('server-smoke').get().asFile
+
+tasks.named('runServer') {
+	workingDir = serverRunDirectory
+	jvmArgs "-Duser.dir=${serverRunDirectory}"
+}
+
+def clientRunDirectory = project.findProperty('rogueClientDir') ?: layout.buildDirectory.dir('client-smoke').get().asFile
+
+tasks.named('runClient') {
+	workingDir = clientRunDirectory
+	jvmArgs "-Duser.dir=${clientRunDirectory}"
+	if (project.hasProperty('rogueAcceptanceWorldDir')) {
+		jvmArgs "-Drogue.acceptance.worldDir=${project.property('rogueAcceptanceWorldDir')}"
+	}
+	if (project.hasProperty('rogueAcceptanceResult')) {
+		jvmArgs "-Drogue.acceptance.result=${project.property('rogueAcceptanceResult')}"
+	}
+	if (project.hasProperty('rogueAcceptanceServer')) {
+		jvmArgs "-Drogue.acceptance.server=${project.property('rogueAcceptanceServer')}"
+	}
+	if (project.hasProperty('rogueScreenAudit')) {
+		jvmArgs "-Drogue.screenAudit=${project.property('rogueScreenAudit')}"
+	}
+}
+
+def modVersion = project.version
+
+processResources {
+	inputs.property "version", modVersion
+
+	filesMatching("fabric.mod.json") {
+		expand "version": modVersion
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	// rootDir, because LICENSE lives at the repository root and the old implicit
+	// `from("LICENSE")` would now resolve to fabric/LICENSE and silently drop the entry.
+	inputs.property "projectName", "rogueengine"
+
+	from(new File(rootDir, "LICENSE")) {
+		rename { "${it}_rogueengine" }
+	}
+}
+
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+
+	repositories {
+	}
+}

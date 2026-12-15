@@ -1,0 +1,18 @@
+{
+	"required": true,
+	"package": "spectrum255.rogueengine.mixin.visibility",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"MinecraftServerVisibilityMixin",
+		"ServerLevelVisibilityMixin",
+		"ServerGamePacketListenerVisibilityMixin",
+		"PlayerListVisibilityMixin",
+		"CommandSourceStackVisibilityMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

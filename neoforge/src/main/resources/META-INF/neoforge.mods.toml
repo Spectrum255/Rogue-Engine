@@ -1,0 +1,39 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "CC0-1.0"
+
+[[mods]]
+modId = "rogueengine"
+version = "${version}"
+displayName = "Rogue Engine"
+description = "数据包驱动的服务端动态箱庭维度引擎。"
+
+[[mixins]]
+config = "rogueengine-common.mixins.json"
+
+# Separate C4 visibility set so the shared mixin count (audited by ServerOnlyMetadataTest) stays untouched.
+[[mixins]]
+config = "rogueengine-visibility.mixins.json"
+
+# Separate caller-attribute access-isolation (B+C) set, kept out of both shared and visibility counts.
+[[mixins]]
+config = "rogueengine-isolation.mixins.json"
+
+[[mixins]]
+config = "rogueengine-neoforge.mixins.json"
+
+# FML reads the dependency table as getConfigElement("dependencies", <this mod's id>) - a key of `mod` is simply
+# never looked up, which left both constraints unenforced.
+[[dependencies.rogueengine]]
+modId = "neoforge"
+mandatory = true
+versionRange = "[26.3,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.rogueengine]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[26.3,)"
+ordering = "NONE"
+side = "BOTH"

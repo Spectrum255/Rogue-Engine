@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "source": "minecraft:the_end",
+  "counterpart": "rogueengine:home",
+  "portals": ["minecraft:end_portal"],
+  "clone": {
+    "level_stem": true,
+    "dimension_type": true,
+    "derived_data": true,
+    "reseed": "per_box"
+  }
+}

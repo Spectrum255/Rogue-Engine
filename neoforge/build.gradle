@@ -1,0 +1,144 @@
+plugins {
+	id 'net.neoforged.moddev' version "${mdg_version}"
+}
+
+java {
+	withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 25
+}
+
+tasks.withType(ProcessResources).configureEach {
+	var replaceProperties = [
+		version: project.version
+	]
+	inputs.properties replaceProperties
+	filesMatching(['META-INF/neoforge.mods.toml']) {
+		expand replaceProperties
+	}
+}
+
+// The client smoke run defaults to build/client-smoke; the acceptance harness passes rogueClientDir so its
+// client world, options.txt and mods stay under build/ instead of mixing into neoforge/run. Declared here
+// because the runs block below is evaluated while neoForge {} configures.
+def clientRunDirectory = project.findProperty('rogueClientDir')
+		? new File(project.property('rogueClientDir').toString())
+		: layout.buildDirectory.dir('client-smoke').get().asFile
+
+neoForge {
+	version = project.neoforge_version
+
+	runs {
+		client {
+			client()
+			// Same reason the Fabric module keeps its audit client out of the server run directory: a windowed
+			// run drops options.txt and config/ next to it, and neoforge/run belongs to neoforge-smoke.ps1.
+			gameDirectory = clientRunDirectory
+			// Loom hands the offline player name to runClient through --args; MDG owns the launch arguments here,
+			// so an extra name has to go onto the run model. Used by verification/client-acceptance.ps1.
+			if (project.hasProperty('rogueClientName')) {
+				programArgument '--username'
+				programArgument project.property('rogueClientName').toString()
+			}
+		}
+		server {
+			server()
+		}
+	}
+
+	mods {
+		"rogueengine" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+// The client audit is armed by a system property, so an ordinary runClient never registers the hook.
+tasks.named('runClient') {
+	if (project.hasProperty('rogueScreenAudit')) {
+		jvmArgs "-Drogue.screenAudit=${project.property('rogueScreenAudit')}"
+	}
+	// Same three hooks the Fabric module hands to the acceptance harness; verification/client-acceptance.ps1.
+	if (project.hasProperty('rogueAcceptanceWorldDir')) {
+		jvmArgs "-Drogue.acceptance.worldDir=${project.property('rogueAcceptanceWorldDir')}"
+	}
+	if (project.hasProperty('rogueAcceptanceResult')) {
+		jvmArgs "-Drogue.acceptance.result=${project.property('rogueAcceptanceResult')}"
+	}
+	if (project.hasProperty('rogueAcceptanceServer')) {
+		jvmArgs "-Drogue.acceptance.server=${project.property('rogueAcceptanceServer')}"
+	}
+}
+
+base {
+	archivesName = 'rogueengine'
+}
+
+tasks.named('jar') {
+	archiveClassifier = 'neoforge'
+}
+
+tasks.named('sourcesJar') {
+	archiveClassifier = 'neoforge-sources'
+}
+
+jar {
+	// Same entry the Fabric artifact carries; rootDir because LICENSE lives at the repository root.
+	from(new File(rootDir, "LICENSE")) {
+		rename { "${it}_rogueengine" }
+	}
+}
+
+// The shared source is compiled against NeoForge here instead of Fabric. If common/ ever grows a
+// loader reference, this is where it surfaces.
+sourceSets {
+	main {
+		java.srcDir('../common/src/main/java')
+		// NeoForge has no splitEnvironmentSourceSets, so the 9 shared client classes land on the server
+		// classpath as well. They must not touch rendering during class initialisation.
+		java.srcDir('../common/src/client/java')
+		resources.srcDir('../common/src/main/resources')
+		resources.srcDir('../common/src/client/resources')
+	}
+	test {
+		java.srcDir('../common/src/test/java')
+		resources.srcDir('../common/src/test/resources')
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	// commons-compress resolves transitively from NeoForge for compilation, but the shipped jar must
+	// carry it because NeoForge does not expose it at runtime.
+	compileOnly "org.apache.commons:commons-compress:1.28.0"
+	jarJar "org.apache.commons:commons-compress:1.28.0"
+
+	// Unlike Loom, MDG only puts Minecraft and NeoForge on the main classpath (they live on
+	// modDevCompileDependencies / modDevRuntimeDependencies), and testImplementation does not extend
+	// those. Wiring them in at task level avoids depending on MDG's private configuration names.
+
+	testImplementation platform("org.junit:junit-bom:5.12.2")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+	useJUnitPlatform()
+	systemProperty 'rogue.fixture.root', rootDir.absolutePath
+	// NeoForge boots vanilla through the FML loader, so plain JUnit cannot reach Bootstrap.bootStrap().
+	// Tests that need it are gated on this flag and covered by :neoforge:runServer plus the smoke scripts.
+	systemProperty 'rogue.noVanillaBootstrap', 'true'
+}
+
+tasks.named('compileTestJava') {
+	classpath += sourceSets.main.compileClasspath
+}
+
+tasks.named('test') {
+	classpath += sourceSets.main.runtimeClasspath
+}

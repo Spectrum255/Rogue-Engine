@@ -1,0 +1,14 @@
+{
+	"schema_version": 1,
+	"structure_id": "rogueengine:example_room",
+	"bounds": {"min": [0, 128, 0], "max": [4, 131, 4]},
+	"anchor": [0, 128, 0],
+	"spawn": [2, 129, 2],
+	"rotation": "none",
+	"mirror": "none",
+	"processors": [],
+	"refresh": {
+		"triggers": ["manual", "on_empty"],
+		"player_reset": "none"
+	}
+}

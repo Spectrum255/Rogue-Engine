@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "source": "minecraft:the_nether",
+  "counterpart": "rogueengine:home",
+  "portals": ["minecraft:nether_portal"],
+  "clone": {
+    "level_stem": true,
+    "dimension_type": true,
+    "derived_data": true,
+    "reseed": "per_box"
+  },
+  "gate": "minecraft:allow_entering_nether_using_portals"
+}
